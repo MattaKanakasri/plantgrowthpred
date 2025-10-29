@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌱 FYP Plant Growth Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      color: #004d00;
+      background: linear-gradient(135deg, #d9ffd9, #b3ffd2);
+      overflow-x: hidden;
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+    body.dark {
+      background: linear-gradient(135deg, #002b20, #00331f);
+      color: #ccffcc;
+    }
+
+    /* 🌿 Sidebar Navigation */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -270px;
+      width: 260px;
+      height: 100%;
+      background: rgba(0, 100, 50, 0.95);
+      color: white;
+      padding-top: 60px;
+      box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+      border-radius: 0 20px 20px 0;
+      transition: 0.4s;
+      z-index: 10;
+      overflow-y: auto;
+    }
+    .sidebar.active { left: 0; }
+    .sidebar ul { list-style: none; padding: 0; }
+    .sidebar ul li {
+      padding: 15px 25px;
+      font-size: 1.1em;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .sidebar ul li:hover {
+      background: #33cc66;
+      border-radius: 10px;
+      transform: translateX(8px);
+    }
+
+    /* Sidebar Inputs */
+    .sidebar .input-box {
+      margin: 15px 20px;
+    }
+    .sidebar label {
+      display: block;
+      font-size: 0.9em;
+      margin-bottom: 5px;
+      color: #ccffcc;
+    }
+    .sidebar input, .sidebar select {
+      width: 100%;
+      padding: 8px;
+      border: 2px solid #00ff99;
+      border-radius: 10px;
+      font-size: 0.9em;
+      background: #004d33;
+      color: #ffffff;
+      outline: none;
+    }
+    .sidebar button {
+      display: block;
+      width: 80%;
+      margin: 20px auto;
+      background: linear-gradient(to right, #00cc66, #33ff99);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    .sidebar button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(to right, #33ff99, #00cc66);
+      box-shadow: 0 0 10px #00ff99;
+    }
+
+    /* Toggle Button */
+    .menu-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      font-size: 1.8em;
+      cursor: pointer;
+      color: #007a33;
+      background: #e6ffe6;
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.2);
+      z-index: 11;
+    }
+    body.dark .menu-btn { background: #004d33; color: #aaffaa; }
+
+    /* Theme Toggle */
+    .toggle-theme {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      font-size: 1.8em;
+      cursor: pointer;
+      background: #e6ffe6;
+      border-radius: 10px;
+      padding: 8px 12px;
+      z-index: 11;
+      box-shadow: 0 0 8px rgba(0,0,0,0.2);
+    }
+    body.dark .toggle-theme { background: #004d33; color: #aaffaa; }
+
+    /* Main Header */
+    header {
+      text-align: center;
+      padding: 50px 10px;
+      animation: float 3s ease-in-out infinite;
+      position: relative;
+      z-index: 2;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+    h1 { font-size: 2.6em; color: #007a33; }
+    body.dark h1 { color: #66ff99; }
+    h2 { font-weight: 500; color: #055f25; }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 100px auto;
+      background: rgba(255,255,255,0.85);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    body.dark .container { background: rgba(0, 30, 20, 0.85); }
+
+    /* Sections */
+    .section {
+      display: none;
+      margin-top: 40px;
+    }
+    .section.active {
+      display: block;
+    }
+
+    /* Result */
+    .result {
+      text-align: center;
+      font-size: 1.4em;
+      font-weight: 600;
+      margin-top: 20px;
+      color: #004d00;
+    }
+
+    .chart { margin-top: 40px; text-align: center; }
+
+    /* Smart Tips Section */
+    .tips {
+      margin-top: 40px;
+      background: rgba(0, 255, 128, 0.1);
+      border-radius: 15px;
+      padding: 15px;
+      font-size: 1em;
+      animation: fadeIn 1s ease-in;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Additional Styles for New Features */
+    .metric {
+      display: inline-block;
+      margin: 10px;
+      padding: 10px;
+      background-color: #e8f5e8;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background-color: #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background-color: #4caf50;
+      width: 0%;
+    }
+    .info, .success, .warning {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+    }
+    .info { background-color: #e3f2fd; }
+    .success { background-color: #e8f5e8; }
+    .warning { background-color: #fff3e0; }
+    .columns {
+      display: flex;
+      gap: 20px;
+    }
+    .column {
+      flex: 1;
+      padding: 10px;
+    }
+    .expander {
+      border: 1px solid #ccc;
+      margin: 10px 0;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .expander-content {
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #b6f8cb;
+      font-weight: 500;
+      margin-top: 40px;
+    }
+    body.dark footer { background: #003322; color: #aaffaa; }
+
+    /* Background */
+    #particles-js {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+    }
+    /* 🌟 FEEDBACK BOX STYLES (Add Below) */
+    .feedback-box {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    body.dark .feedback-box {
+      background: rgba(0, 30, 20, 0.9);
+    }
+
+    .rating span {
+      font-size: 1.8em;
+      cursor: pointer;
+      transition: transform 0.2s, color 0.2s;
+    }
+    .rating span:hover {
+      transform: scale(1.3);
+    }
+    .rating .active {
+      color: gold;
+      text-shadow: 0 0 8px gold;
+    }
+
+    #previous-feedbacks {
+      margin-top: 20px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .feedback-item {
+      background: rgba(0, 255, 100, 0.1);
+      border-left: 4px solid #00cc66;
+      border-radius: 10px;
+      margin: 8px 0;
+      padding: 10px;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="particles-js"></div>
+
+  <!-- Sidebar + Menu Button -->
+  <div class="menu-btn" onclick="toggleSidebar()">☰</div>
+  <div class="sidebar" id="sidebar">
+    <ul>
+      <li onclick="showSection('prediction', this)">🌾 Prediction</li>
+      <li onclick="showSection('feature-importance', this)">📊 Feature Importance (Interactive)</li>
+      <li onclick="showSection('suggestions', this)">💡 Growth Suggestions & Fertilizer Tips</li>
+      <li onclick="showSection('simulation', this)">🌿 Multi-Plant Growth Simulation (Dynamic)</li>
+      <li onclick="showSection('feedback', this)">📝 User Feedback</li>
+      <li onclick="showSection('dataset', this)">📂 View Sample Dataset</li>
+    </ul>
+
+    <div class="input-box">
+      <label>🌍 Location (optional)</label>
+      <input type="text" id="location" placeholder="e.g., Hyderabad">
+    </div>
+    <div id="weather-info"></div>
+    <div class="input-box">
+      <label>🌡️ Temperature (°C)</label>
+      <input type="range" id="temp" min="0" max="50" value="25" step="0.1">
+      <span id="temp-value">25.0</span>°C
+    </div>
+    <div class="input-box">
+      <label>💧 Humidity (%)</label>
+      <input type="range" id="humidity" min="0" max="100" value="60" step="0.1">
+      <span id="humidity-value">60.0</span>%
+    </div>
+    <div class="input-box">
+      <label>🌾 Plant Type</label>
+      <select id="plant-type">
+        <option>Tomato 🍅</option>
+        <option>Wheat 🌾</option>
+        <option>Rice 🌾</option>
+        <option>Corn 🌽</option>
+      </select>
+    </div>
+    <div class="input-box">
+      <label>🌧️ Rainfall (mm)</label>
+      <input type="range" id="rainfall" min="0" max="500" value="100">
+      <span id="rainfall-value">100</span>mm
+    </div>
+    <div class="input-box">
+      <label>🌱 Soil Type</label>
+      <select id="soil">
+        <option>Loamy</option>
+        <option>Sandy</option>
+        <option>Clay</option>
+      </select>
+    </div>
+    <div class="input-box">
+      <label>☀️ Sunlight (hours)</label>
+      <input type="range" id="sunlight" min="0" max="12" value="8">
+      <span id="sunlight-value">8</span> hours
+    </div>
+    <button onclick="predictGrowth()">🌱 Predict Growth</button>
+  </div>
+
+  <!-- Theme Toggle -->
+  <div class="toggle-theme" onclick="toggleTheme()">🌙</div>
+
+  <header>
+    <h1>🌱 FYP-Ready Plant Growth Predictor 🌿</h1>
+    <h2>Predict plant growth dynamically with <em>interactive multi-plant simulations, <strong>actionable suggestions, <strong>feedback, and <strong>advanced visualizations!</em></h2>
+  </header>
+
+  <div class="container">
+    <div id="prediction" class="section active">
+      <h2 id="prediction-title">🌾 Predicted Growth for Tomato 🍅</h2>
+      <div class="columns">
+        <div class="column">
+          <div class="metric">Growth (cm) 📏: <span id="growth-cm">0.00</span></div>
+          <div class="metric">Growth Chance 🍀: <span id="growth-chance">0</span>% (<span id="growth-label">Low 🌱</span>)</div>
+          <div id="growth-stage" class="info">🌱 Stage: Seedling</div>
+        </div>
+        <div class="column">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="feature-importance" class="section">
+      <h2>📊 Feature Importance (Interactive)</h2>
+      <div id="feature-plot"></div>
+    </div>
+
+    <div id="suggestions" class="section">
+      <h2>💡 Growth Suggestions & Fertilizer Tips</h2>
+      <div id="suggestions-content"></div>
+    </div>
+
+    <div id="simulation" class="section">
+      <h2>🌿 Multi-Plant Growth Simulation (Dynamic)</h2>
+      <div id="multi-plot"></div>
+    </div>
+
+    <div id="feedback" class="section">
+  <h2>📝 User Feedback</h2>
+  <div class="feedback-box">
+    <label>Rate Your Experience 🌿</label>
+    <div class="rating" id="rating-stars">
+      <span onclick="setRating(1)">⭐</span>
+      <span onclick="setRating(2)">⭐</span>
+      <span onclick="setRating(3)">⭐</span>
+      <span onclick="setRating(4)">⭐</span>
+      <span onclick="setRating(5)">⭐</span>
+    </div>
+
+    <label>Feedback Category</label>
+    <select id="feedback-category">
+      <option>General</option>
+      <option>Bug Report 🐞</option>
+      <option>Feature Request 💡</option>
+      <option>Design/UI 🎨</option>
+      <option>Performance ⚙️</option>
+    </select>
+
+    <textarea id="feedback-text" placeholder="Share your suggestions or experience! 💬" style="width:100%;min-height:80px"></textarea>
+    <button onclick="submitFeedback()">Submit Feedback</button>
+    <div id="feedback-response"></div>
+    <div id="previous-feedbacks"></div>
+  </div>
+</div>
+
+
+    <div id="dataset" class="section">
+      <div class="expander" onclick="toggleExpander()">📂 View Sample Dataset</div>
+      <div id="dataset-content" class="expander-content">
+        <table id="dataset-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <footer>Developed by *Kanakasri* | Final Year Project 🌱</footer>
+
+  <audio id="successSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_7e3b3f8358.mp3"></audio>
+
+  <script>
+  // 🌿 Particle Background (kept exactly as before)
+  particlesJS('particles-js', {
+    particles: { number: { value: 70 }, color: { value: "#00cc66" }, shape: { type: "circle" }, opacity: { value: 0.6 }, size: { value: 3 }, move: { enable: true, speed: 2 } }
+  });
+
+  // 🌙 Dark/Light Mode
+  function toggleTheme() {
+    document.body.classList.toggle("dark");
+    document.querySelector(".toggle-theme").textContent =
+      document.body.classList.contains("dark") ? "☀️" : "🌙";
+  }
+
+  // ☰ Sidebar
+  function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("active");
+  }
+
+  // Navigation logic — show section + highlight active (fixed event handling)
+  function showSection(sectionId, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(sectionId).classList.add('active');
+
+    document.querySelectorAll('.sidebar ul li').forEach(li => li.classList.remove('active'));
+    if (el) el.classList.add('active');
+
+    // close sidebar (mobile)
+    document.getElementById("sidebar").classList.remove('active');
+
+    // Recalculate prediction whenever switching to these
+    if (["prediction", "feature-importance", "simulation", "suggestions"].includes(sectionId)) {
+      predictGrowth();
+    }
+
+    if (sectionId === 'dataset') {
+      document.getElementById('dataset-content').style.display = 'block';
+    }
+  }
+
+  // ----------------------------
+  // Synthetic dataset creation
+  // ----------------------------
+  const data = [];
+  (function createData(){
+    const plants = ["Tomato 🍅", "Wheat 🌾", "Rice 🌾", "Corn 🌽"];
+    const soils = ["Loamy", "Sandy", "Clay"];
+    for (let i = 0; i < 300; i++) {
+      const Plant = plants[Math.floor(Math.random() * plants.length)];
+      const Temperature = Math.floor(Math.random() * 20) + 15; // 15..34
+      const Humidity = Math.floor(Math.random() * 60) + 30; // 30..89
+      const Rainfall = Math.floor(Math.random() * 200); // 0..199
+      const Soil = soils[Math.floor(Math.random() * soils.length)];
+      const Sunlight = Math.floor(Math.random() * 8) + 4; // 4..11
+      // create Growth_cm with simple rule + noise so knn works well
+      let base = 10 + (Temperature - 20) * 0.6 + (Sunlight - 6) * 1.2 + (Humidity-50)*0.05 + (Math.random()*6-3);
+      // plants have different baseline
+      if (Plant.startsWith("Tomato")) base += 6;
+      if (Plant.startsWith("Wheat")) base += 2;
+      if (Plant.startsWith("Rice")) base += 4;
+      if (Plant.startsWith("Corn")) base += 5;
+      const Growth_cm = Math.max(2, Math.round(base + Math.random()*10));
+      data.push({ Plant, Temperature, Humidity, Rainfall, Soil, Sunlight, Growth_cm });
+    }
+  })();
+
+  // maps for encoding
+  const soilMap = { "Loamy": 0, "Sandy": 1, "Clay": 2 };
+  const plantMap = { "Tomato 🍅": 0, "Wheat 🌾": 1, "Rice 🌾": 2, "Corn 🌽": 3 };
+
+  // city defaults (kept)
+  const cityDefaults = {
+    "hyderabad": [32, 55], "delhi": [35, 40], "mumbai": [30, 75],
+    "chennai": [33, 70], "kolkata": [31, 80], "bangalore": [28, 65],
+    "pune": [29, 60], "visakhapatnam": [30, 75], "vijayawada": [33, 65],
+    "kaikuluru": [34, 60], "gudlavalleru": [33, 58]
+  };
+
+  // input listeners
+  ["temp", "humidity", "rainfall", "sunlight"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => {
+      document.getElementById(`${id}-value`).textContent = document.getElementById(id).value;
+      // do not spam recalculation on every tiny slide movement? We will update but it's fast
+      predictGrowth();
+    });
+  });
+  document.getElementById("plant-type").addEventListener("change", predictGrowth);
+  document.getElementById("soil").addEventListener("change", predictGrowth);
+  document.getElementById("location").addEventListener("input", fetchWeather);
+
+  // fetchWeather – same approach but robust
+  function fetchWeather() {
+    const location = document.getElementById('location').value.toLowerCase().trim();
+    let temp = 25.0, humidity = 60.0;
+    if (cityDefaults[location]) [temp, humidity] = cityDefaults[location];
+    document.getElementById('temp').value = temp;
+    document.getElementById('humidity').value = humidity;
+    document.getElementById('temp-value').textContent = temp;
+    document.getElementById('humidity-value').textContent = humidity;
+    document.getElementById('weather-info').innerHTML = `<div class="info">💡 Estimated for ${location || 'your location'}: 🌡️ ${temp}°C, 💧 ${humidity}%</div>`;
+
+    if (!location) return;
+
+    // Attempt live fetch but fall back gracefully
+    fetch(`https://wttr.in/${location}?format=j1`)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.current_condition && data.current_condition[0]) {
+          temp = parseFloat(data.current_condition[0].temp_C);
+          humidity = parseFloat(data.current_condition[0].humidity);
+          document.getElementById('temp').value = temp;
+          document.getElementById('humidity').value = humidity;
+          document.getElementById('temp-value').textContent = temp;
+          document.getElementById('humidity-value').textContent = humidity;
+          document.getElementById('weather-info').innerHTML = `<div class="success">✅ Live weather for ${location}: 🌡️ ${temp}°C, 💧 ${humidity}%</div>`;
+          predictGrowth();
+        }
+      })
+      .catch(() => {
+        document.getElementById('weather-info').innerHTML = `<div class="warning">⚠️ Weather API unavailable, using estimated defaults.</div>`;
+      });
+  }
+
+  // helper: Euclidean distance between two feature vectors (normalize sensible ranges)
+  function featureVector(row) {
+    // Order: temp, humidity, rainfall, soilEnc, sunlight, plantEnc
+    return [
+      row.Temperature,
+      row.Humidity,
+      row.Rainfall,
+      soilMap[row.Soil],
+      row.Sunlight,
+      plantMap[row.Plant]
+    ];
+  }
+
+  function euclidean(a, b) {
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) {
+      // scale features to roughly comparable ranges (simple scaling)
+      let scale = 1;
+      if (i === 0) scale = 1.0;     // temp ~ 0-50
+      if (i === 1) scale = 1.0;     // humidity ~0-100
+      if (i === 2) scale = 0.1;     // rainfall can be big; scale down
+      if (i === 3) scale = 6.0;     // soil small integer -> increase weight scale to match others
+      if (i === 4) scale = 4.0;     // sunlight small
+      if (i === 5) scale = 3.0;     // plantEnc small but important
+      const d = (a[i] - b[i]) * scale;
+      sum += d * d;
+    }
+    return Math.sqrt(sum);
+  }
+
+  // compute k nearest neighbors and average Growth_cm
+  function knnPredict(inputVec, k=7) {
+    const distances = data.map(r => {
+      return { dist: euclidean(inputVec, featureVector(r)), growth: r.Growth_cm };
+    });
+    distances.sort((a,b)=>a.dist-b.dist);
+    const nearest = distances.slice(0, k);
+    const avg = nearest.reduce((s,n)=>s+n.growth,0)/nearest.length;
+    return avg;
+  }
+
+  // compute Pearson correlation coefficient between arrX and arrY
+  function pearson(x, y) {
+    const n = x.length;
+    const meanX = x.reduce((s,v)=>s+v,0)/n;
+    const meanY = y.reduce((s,v)=>s+v,0)/n;
+    let num = 0, den1 = 0, den2 = 0;
+    for (let i = 0; i < n; i++) {
+      const a = x[i]-meanX, b = y[i]-meanY;
+      num += a*b;
+      den1 += a*a; den2 += b*b;
+    }
+    const den = Math.sqrt(den1*den2);
+    if (den === 0) return 0;
+    return num/den;
+  }
+
+  // calculate feature importances (absolute Pearson correlation with Growth_cm)
+  function computeFeatureImportances() {
+    const temps = data.map(d=>d.Temperature);
+    const hums = data.map(d=>d.Humidity);
+    const rains = data.map(d=>d.Rainfall);
+    const soils = data.map(d=>soilMap[d.Soil]);
+    const suns = data.map(d=>d.Sunlight);
+    const plants = data.map(d=>plantMap[d.Plant]);
+    const growth = data.map(d=>d.Growth_cm);
+
+    const corrs = [
+      Math.abs(pearson(temps, growth)),
+      Math.abs(pearson(hums, growth)),
+      Math.abs(pearson(rains, growth)),
+      Math.abs(pearson(soils, growth)),
+      Math.abs(pearson(suns, growth)),
+      Math.abs(pearson(plants, growth))
+    ];
+    // normalize to sum=1
+    const s = corrs.reduce((a,b)=>a+b,0) || 1;
+    return corrs.map(c => c/s);
+  }
+
+  // Calc growth chance (same idea as streamlit version, but local)
+  function calcGrowthChance(temp, humidity, sunlight, rainfall, ideal) {
+    let score = 0;
+    if (temp >= ideal.temp[0] && temp <= ideal.temp[1]) score += 25;
+    else if (temp < ideal.temp[0]) score += Math.max(0, 25 - (ideal.temp[0]-temp)*1.5);
+    else score += Math.max(0, 25 - (temp-ideal.temp[1])*1.5);
+
+    if (humidity >= ideal.humidity[0] && humidity <= ideal.humidity[1]) score += 25;
+    else score += Math.max(0, 25 - Math.abs((humidity - (ideal.humidity[0]+ideal.humidity[1])/2))*0.5);
+
+    if (sunlight >= ideal.sunlight[0] && sunlight <= ideal.sunlight[1]) score += 25;
+    else score += Math.max(0, 25 - Math.abs((sunlight - (ideal.sunlight[0]+ideal.sunlight[1])/2))*2);
+
+    if (rainfall >= ideal.rainfall[0] && rainfall <= ideal.rainfall[1]) score += 25;
+    else score += Math.max(0, 25 - Math.abs((rainfall - (ideal.rainfall[0]+ideal.rainfall[1])/2))*0.2);
+
+    return Math.round(score);
+  }
+
+  // plant ideal ranges (kept)
+  const plantIdeal = {
+    "Tomato 🍅": { temp: [20, 30], humidity: [50, 80], sunlight: [6, 10], rainfall: [50, 150], fertilizer: "NPK 10:10:10" },
+    "Wheat 🌾": { temp: [15, 25], humidity: [40, 70], sunlight: [5, 8], rainfall: [30, 120], fertilizer: "Urea" },
+    "Rice 🌾": { temp: [20, 32], humidity: [60, 90], sunlight: [6, 10], rainfall: [100, 200], fertilizer: "DAP 12:36:12" },
+    "Corn 🌽": { temp: [18, 30], humidity: [50, 85], sunlight: [6, 12], rainfall: [50, 180], fertilizer: "NPK 20:20:20" }
+  };
+
+  // Dataset table render
+  function renderDatasetTable() {
+    let tableHTML = '<tr><th>Plant</th><th>Temp</th><th>Humidity</th><th>Rainfall</th><th>Soil</th><th>Sunlight</th><th>Growth(cm)</th></tr>';
+    data.slice(0, 12).forEach(d => {
+      tableHTML += `<tr><td>${d.Plant}</td><td>${d.Temperature}</td><td>${d.Humidity}</td><td>${d.Rainfall}</td><td>${d.Soil}</td><td>${d.Sunlight}</td><td>${d.Growth_cm}</td></tr>`;
+    });
+    document.getElementById('dataset-table').innerHTML = tableHTML;
+    // show the expander by default if user opened dataset
+  }
+
+  // initial render
+  renderDatasetTable();
+
+  // =========================
+  // Main prediction + visual updates
+  // =========================
+  function predictGrowth() {
+    // read inputs
+    const temp = parseFloat(document.getElementById('temp').value);
+    const humidity = parseFloat(document.getElementById('humidity').value);
+    const rainfall = parseInt(document.getElementById('rainfall').value);
+    const sunlight = parseFloat(document.getElementById('sunlight').value);
+    const plantType = document.getElementById('plant-type').value;
+    const soil = document.getElementById('soil').value;
+
+    // build input vector
+    const inputVec = [temp, humidity, rainfall, soilMap[soil], sunlight, plantMap[plantType]];
+
+    // use kNN predictor
+    const predGrowth = knnPredict(inputVec, 7);
+    const growthVal = Math.max(0, predGrowth);
+
+    // growth chance
+    const ideal = plantIdeal[plantType] || plantIdeal["Tomato 🍅"];
+    const growthChance = calcGrowthChance(temp, humidity, sunlight, rainfall, ideal);
+    const growthLabel = growthChance < 40 ? "Low 🌱" : growthChance < 70 ? "Moderate 🌿" : "High 🌳";
+
+    // update UI
+    document.getElementById('prediction-title').textContent = `🌾 Predicted Growth for ${plantType}`;
+    document.getElementById('growth-cm').textContent = growthVal.toFixed(2);
+    document.getElementById('growth-chance').textContent = growthChance;
+    document.getElementById('growth-label').textContent = growthLabel;
+    document.getElementById('progress-fill').style.width = `${growthChance}%`;
+
+    const stage = growthVal < 15 ? "🌱 Stage: Seedling" : growthVal < 30 ? "🌿 Stage: Vegetative" : "🌺 Stage: Maturity";
+    document.getElementById('growth-stage').textContent = stage;
+
+    // Feature importance (compute from dataset)
+    const features = ["Temperature 🌡️", "Humidity 💧", "Rainfall 🌧️", "Soil 🌱", "Sunlight ☀️", "Plant Type 🌾"];
+    const importances = computeFeatureImportances(); // normalized array
+    Plotly.newPlot('feature-plot', [{
+      x: importances,
+      y: features,
+      type: 'bar',
+      orientation: 'h',
+      marker: { color: importances.map(v=>v*1.2), colorscale: 'Greens' },
+      hovertemplate: '%{y}: %{x:.2f}<extra></extra>'
+    }], { title: '📊 Feature Importance (Relative Influence)', margin: { l: 150 } });
+
+    // Multi-plant Simulation using same predictor
+    const simPlants = ["Tomato 🍅", "Wheat 🌾", "Rice 🌾", "Corn 🌽"];
+    const simData = [];
+    simPlants.forEach(p => {
+      for (let i = 0; i < 6; i++) {
+        const t = temp + (Math.random()*4 - 2);
+        const h = humidity + (Math.random()*8 - 4);
+        const r = Math.max(0, rainfall + (Math.random()*30 - 15));
+        const s = Math.max(0, Math.min(12, sunlight + (Math.random()*1.5 - 0.75)));
+        const g = knnPredict([t,h,r,soilMap[soil],s,plantMap[p]], 7);
+        simData.push({ plant: p, temp: t, growth: g });
+      }
+    });
+
+    Plotly.newPlot('multi-plot', [{
+      x: simData.map(d => d.temp),
+      y: simData.map(d => d.growth),
+      text: simData.map(d => d.plant),
+      mode: 'markers',
+      type: 'scatter',
+      marker: {
+        size: simData.map(d => Math.max(6, d.growth / 2)),
+        color: simData.map(d => plantMap[d.plant]),
+        colorscale: 'Viridis',
+        showscale: true
+      }
+    }], { title: '🌿 Multi-Plant Growth Simulation', xaxis: { title: 'Temperature (°C)' }, yaxis: { title: 'Predicted Growth (cm)' } });
+
+    // Suggestions (same logic)
+    let sug = [];
+    if (temp < ideal.temp[0]) sug.push("🌡️ Slightly increase temperature for optimal growth.");
+    if (temp > ideal.temp[1]) sug.push("🌡️ Too warm — provide shade or cooling.");
+    if (humidity < ideal.humidity[0]) sug.push("💧 Increase humidity via watering or misting.");
+    if (humidity > ideal.humidity[1]) sug.push("💧 Too humid — improve ventilation.");
+    if (sunlight < ideal.sunlight[0]) sug.push("☀️ Increase exposure to sunlight.");
+    if (rainfall < ideal.rainfall[0]) sug.push("🌧️ Increase irrigation.");
+    sug.push(`💊 Recommended Fertilizer: ${ideal.fertilizer}`);
+    document.getElementById('suggestions-content').innerHTML = sug.map(s => `<div class='info'>${s}</div>`).join('');
+
+    // update dataset preview (first 10 rows)
+    renderDatasetTable();
+  }
+let currentRating = 0;
+
+// ⭐ Set star rating visually
+function setRating(rating) {
+  currentRating = rating;
+  const stars = document.querySelectorAll('#rating-stars span');
+  stars.forEach((star, i) => {
+    star.classList.toggle('active', i < rating);
+  });
+}
+
+// 💾 Load feedbacks from local storage
+function loadFeedbacks() {
+  const feedbacks = JSON.parse(localStorage.getItem('plant_feedbacks') || '[]');
+  const container = document.getElementById('previous-feedbacks');
+  container.innerHTML = feedbacks.length
+    ? feedbacks.map(fb => `
+      <div class="feedback-item">
+        <strong>${fb.category}</strong> — <em>${'⭐'.repeat(fb.rating)}</em><br>
+        ${fb.text}
+        <div style="font-size:0.8em;opacity:0.7;">${fb.time}</div>
+      </div>
+    `).join('')
+    : "<div class='info'>No feedback submitted yet.</div>";
+}
+
+// ✉️ Submit feedback with validation, sentiment, and save locally
+function submitFeedback() {
+  const text = document.getElementById('feedback-text').value.trim();
+  const category = document.getElementById('feedback-category').value;
+  const res = document.getElementById('feedback-response');
+
+  if (!text) {
+    res.innerHTML = "<div class='warning'>⚠️ Please enter your feedback.</div>";
+    return;
+  }
+  if (currentRating === 0) {
+    res.innerHTML = "<div class='warning'>⭐ Please give a rating before submitting.</div>";
+    return;
+  }
+
+  const sentiment = text.match(/good|great|love|nice|awesome|helpful/i)
+    ? "😊 Positive"
+    : text.match(/bad|poor|slow|bug|issue/i)
+      ? "😟 Negative"
+      : "😐 Neutral";
+
+  // Play success sound
+  document.getElementById('successSound').play().catch(()=>{});
+
+  // Save feedback to local storage
+  const newFeedback = {
+    rating: currentRating,
+    category,
+    text,
+    sentiment,
+    time: new Date().toLocaleString()
+  };
+  const feedbacks = JSON.parse(localStorage.getItem('plant_feedbacks') || '[]');
+  feedbacks.unshift(newFeedback);
+  localStorage.setItem('plant_feedbacks', JSON.stringify(feedbacks));
+
+  res.innerHTML = `<div class='success'>✅ Thank you! Your feedback was recorded. (${sentiment})</div>`;
+  document.getElementById('feedback-text').value = "";
+  setRating(0);
+  loadFeedbacks();
+}
+
+// Load old feedbacks on page load
+window.addEventListener('DOMContentLoaded', loadFeedbacks);
+
+  </script>
+
+</body>
+</html>
